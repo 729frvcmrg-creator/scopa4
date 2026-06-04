@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scopa — Итальянская карточная игра</title>
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Roboto:wght@300;400;500&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box}
+
+:root{
+  --bg-primary:#1a0505;
+  --bg-secondary:#2d0a0a;
+  --accent:#4a1528;
+  --gold:#d4af37;
+  --text:#f5e6d3;
+  --card-bg:linear-gradient(145deg,#faf8f5,#f0ebe3);
+  --card-border:#d4c5b0;
+  --hint-color:rgba(212,175,55,0.45);
+  --btn-border:#8b2635;
+  --table-border:#4a1528;
+  --log-bg:rgba(26,5,5,0.7);
+}
+
+/* ===== ТЕМЫ ===== */
+body.theme-green-velvet{
+  --bg-primary:#0a1f0a;--bg-secondary:#0d2b0d;--accent:#1a4a1a;
+  --gold:#4ade80;--text:#dcfce7;--hint-color:rgba(74,222,128,0.45);
+  --btn-border:#2d6a2d;--table-border:#1a4a1a;--log-bg:rgba(10,31,10,0.7);
+}
+body.theme-golden-palace{
+  --bg-primary:#1a1200;--bg-secondary:#2d1f00;--accent:#4a3500;
+  --gold:#ffd700;--text:#fff8dc;--hint-color:rgba(255,215,0,0.45);
+  --btn-border:#8b6914;--table-border:#4a3500;--log-bg:rgba(26,18,0,0.7);
+}
+body.theme-midnight{
+  --bg-primary:#050a1a;--bg-secondary:#0a102d;--accent:#15214a;
+  --gold:#60a5fa;--text:#dbeafe;--hint-color:rgba(96,165,250,0.45);
+  --btn-border:#1e3a5f;--table-border:#15214a;--log-bg:rgba(5,10,26,0.7);
+}
+body.theme-royal-purple{
+  --bg-primary:#1a0520;--bg-secondary:#2d0a3d;--accent:#4a1560;
+  --gold:#c084fc;--text:#f3e8ff;--hint-color:rgba(192,132,252,0.45);
+  --btn-border:#6b21a8;--table-border:#4a1560;--log-bg:rgba(26,5,32,0.7);
+}
+body.theme-forest{
+  --bg-primary:#0f1f0a;--bg-secondary:#1a2d0d;--accent:#2a4a1a;
+  --gold:#a3e635;--text:#ecfccb;--hint-color:rgba(163,230,53,0.45);
+  --btn-border:#3f6212;--table-border:#2a4a1a;--log-bg:rgba(15,31,10,0.7);
+}
+body.theme-crimson{
+  --bg-primary:#1a0505;--bg-secondary:#3d0808;--accent:#5c0e0e;
+  --gold:#f87171;--text:#fee2e2;--hint-color:rgba(248,113,113,0.45);
+  --btn-border:#991b1b;--table-border:#5c0e0e;--log-bg:rgba(26,5,5,0.7);
+}
+body.theme-obsidian{
+  --bg-primary:#0a0a0a;--bg-secondary:#1a1a1a;--accent:#2d2d2d;
+  --gold:#a1a1aa;--text:#f4f4f5;--hint-color:rgba(161,161,170,0.45);
+  --btn-border:#52525b;--table-border:#2d2d2d;--log-bg:rgba(10,10,10,0.7);
+}
+
+body{
+  font-family:'Roboto',sans-serif;
+  background:linear-gradient(135deg,var(--bg-primary) 0%,var(--bg-secondary) 25%,var(--accent) 50%,var(--bg-secondary) 75%,var(--bg-primary) 100%);
+  min-height:100vh;color:var(--text);overflow-x:hidden;
+}
+
+/* ===== PARTICLES ===== */
+.bg-particles{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:hidden}
+.particle{position:absolute;width:4px;height:4px;background:rgba(212,175,55,0.25);border-radius:50%;animation:float 15s infinite ease-in-out}
+@keyframes float{0%,100%{transform:translateY(100vh) rotate(0deg);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translateY(-10vh) rotate(720deg);opacity:0}}
+
+/* ===== SCREENS ===== */
+.screen{display:none;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;position:relative;z-index:1;padding:1rem}
+.screen.active{display:flex}
+
+.game-title{font-family:'Cinzel',serif;font-size:4.5rem;font-weight:700;background:linear-gradient(180deg,var(--gold) 0%,#f4e5c2 30%,var(--gold) 60%,#8b6914 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;filter:drop-shadow(0 4px 8px rgba(0,0,0,0.5));margin-bottom:0.5rem;letter-spacing:0.15em}
+.subtitle{font-family:'Playfair Display',serif;font-style:italic;font-size:1.3rem;color:var(--gold);opacity:0.8;margin-bottom:2rem;letter-spacing:0.1em}
+
+.menu-card,.panel-card{
+  background:linear-gradient(145deg,rgba(74,21,40,0.9) 0%,rgba(45,10,10,0.95) 100%);
+  border:2px solid var(--accent);border-radius:20px;padding:2rem 2.5rem;
+  box-shadow:0 20px 60px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.1);
+  max-width:520px;width:90%;backdrop-filter:blur(10px);
+}
+body.theme-green-velvet .menu-card,body.theme-green-velvet .panel-card{background:linear-gradient(145deg,rgba(26,74,26,0.9),rgba(13,43,13,0.95));border-color:#1a4a1a}
+body.theme-golden-palace .menu-card,body.theme-golden-palace .panel-card{background:linear-gradient(145deg,rgba(74,53,0,0.9),rgba(45,31,0,0.95));border-color:#4a3500}
+body.theme-midnight .menu-card,body.theme-midnight .panel-card{background:linear-gradient(145deg,rgba(21,33,74,0.9),rgba(10,16,45,0.95));border-color:#15214a}
+body.theme-royal-purple .menu-card,body.theme-royal-purple .panel-card{background:linear-gradient(145deg,rgba(74,21,96,0.9),rgba(45,10,61,0.95));border-color:#4a1560}
+body.theme-forest .menu-card,body.theme-forest .panel-card{background:linear-gradient(145deg,rgba(42,74,26,0.9),rgba(26,45,13,0.95));border-color:#2a4a1a}
+body.theme-crimson .menu-card,body.theme-crimson .panel-card{background:linear-gradient(145deg,rgba(92,14,14,0.9),rgba(61,8,8,0.95));border-color:#5c0e0e}
+body.theme-obsidian .menu-card,body.theme-obsidian .panel-card{background:linear-gradient(145deg,rgba(45,45,45,0.9),rgba(26,26,26,0.95));border-color:#2d2d2d}
+
+.menu-label{font-family:'Cinzel',serif;font-size:1.1rem;color:var(--gold);text-align:center;margin-bottom:1.2rem;letter-spacing:0.1em}
+
+.difficulty-btn,.panel-btn,.theme-btn,.back-btn{
+  display:block;width:100%;padding:0.9rem 1.2rem;margin-bottom:0.6rem;
+  border:2px solid var(--btn-border);border-radius:12px;
+  background:linear-gradient(145deg,var(--accent) 0%,var(--bg-secondary) 100%);
+  color:var(--text);font-family:'Cinzel',serif;font-size:1rem;cursor:pointer;
+  transition:all 0.3s ease;letter-spacing:0.05em;position:relative;overflow:hidden;
+}
+.difficulty-btn:hover,.panel-btn:hover,.theme-btn:hover,.back-btn:hover{
+  border-color:var(--gold);transform:translateY(-2px);
+  box-shadow:0 8px 25px rgba(212,175,55,0.2);
+}
+.difficulty-btn.easy{border-color:#4a7c59}
+.difficulty-btn.medium{border-color:#b8860b}
+.difficulty-btn.hard{border-color:#8b0000}
+.difficulty-btn.tutorial{border-color:var(--gold);background:linear-gradient(145deg,#6b1c2e 0%,var(--accent) 100%)}
+.difficulty-btn.online{border-color:#2563eb}
+.difficulty-btn.twoplayer{border-color:#7c3aed}
+.btn-desc{font-family:'Roboto',sans-serif;font-size:0.75rem;color:#a08060;display:block;margin-top:0.3rem;letter-spacing:normal}
+
+.btn-row{display:flex;gap:0.5rem}
+.btn-row .difficulty-btn,.btn-row .panel-btn{flex:1}
+
+/* ===== GAME HEADER ===== */
+.game-header{
+  display:flex;justify-content:space-between;align-items:center;padding:0.7rem 1.2rem;
+  background:linear-gradient(90deg,rgba(45,10,10,0.9),rgba(74,21,40,0.9),rgba(45,10,10,0.9));
+  border-bottom:2px solid var(--accent);border-radius:0 0 15px 15px;margin-bottom:0.6rem;
+  box-shadow:0 4px 20px rgba(0,0,0,0.4);flex-wrap:wrap;gap:0.4rem;
+}
+.header-left,.header-right{display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap}
+.score-badge{
+  background:linear-gradient(145deg,var(--bg-secondary),var(--accent));
+  border:1px solid var(--btn-border);border-radius:10px;padding:0.35rem 0.6rem;font-size:0.78rem;
+}
+.score-badge .label{color:#a08060;font-size:0.65rem;text-transform:uppercase}
+.score-badge .value{color:var(--gold);font-weight:700;font-size:0.9rem}
+.turn-indicator{font-family:'Cinzel',serif;font-size:0.9rem;color:var(--gold);padding:0.25rem 0.8rem;border:1px solid var(--accent);border-radius:20px;background:rgba(45,10,10,0.8)}
+.menu-btn{
+  background:linear-gradient(145deg,var(--accent),var(--bg-secondary));border:1px solid var(--btn-border);
+  color:var(--text);padding:0.35rem 0.8rem;border-radius:8px;cursor:pointer;font-family:'Cinzel',serif;font-size:0.75rem;transition:all 0.2s;
+}
+.menu-btn:hover{border-color:var(--gold);color:var(--gold)}
+
+/* ===== MATCH PROGRESS ===== */
+.match-bar{
+  max-width:900px;margin:0.3rem auto;width:100%;display:flex;align-items:center;gap:0.5rem;
+}
+.match-bar-label{font-family:'Cinzel',serif;font-size:0.7rem;color:#a08060;text-transform:uppercase;letter-spacing:0.1em}
+.match-progress{
+  flex:1;height:10px;background:rgba(0,0,0,0.4);border-radius:5px;overflow:hidden;border:1px solid var(--accent);
+}
+.match-fill-player{height:100%;background:linear-gradient(90deg,#4ade80,var(--gold));border-radius:5px;transition:width 0.5s ease;float:left}
+.match-fill-ai{height:100%;background:linear-gradient(90deg,#f87171,#991b1b);border-radius:5px;transition:width 0.5s ease;float:right}
+.match-scores{font-size:0.75rem;color:var(--gold);font-weight:700;min-width:60px;text-align:center}
+
+/* ===== CARD VALUES PANEL ===== */
+.card-values-panel{
+  max-width:900px;margin:0.3rem auto;width:100%;
+  background:linear-gradient(145deg,rgba(45,10,10,0.85),rgba(74,21,40,0.85));
+  border:1px solid var(--accent);border-radius:10px;padding:0.4rem 0.8rem;
+  display:flex;align-items:center;justify-content:center;gap:0.3rem;flex-wrap:wrap;
+  box-shadow:0 4px 15px rgba(0,0,0,0.3);
+}
+.card-values-label{font-family:'Cinzel',serif;font-size:0.75rem;color:#a08060;margin-right:0.4rem;letter-spacing:0.05em}
+.card-value-item{
+  display:flex;align-items:center;gap:0.1rem;background:rgba(0,0,0,0.3);
+  border:1px solid var(--accent);border-radius:5px;padding:0.15rem 0.4rem;font-size:0.75rem;
+}
+.card-value-rank{font-weight:700;color:var(--gold);font-family:'Playfair Display',serif}
+.card-value-eq{color:#a08060;font-size:0.65rem}
+.card-value-points{color:var(--text);font-weight:500}
+
+/* ===== TUTORIAL HINT ===== */
+.tutorial-hint{
+  display:none;max-width:900px;margin:0.4rem auto;width:100%;
+  background:linear-gradient(145deg,rgba(212,175,55,0.12),rgba(139,69,19,0.12));
+  border:2px solid var(--gold);border-radius:12px;padding:0.8rem 1.2rem;
+  animation:hintPulse 2.5s ease-in-out infinite;
+}
+.tutorial-hint.active{display:block}
+@keyframes hintPulse{0%,100%{border-color:var(--gold);box-shadow:0 0 0 transparent}50%{border-color:#f4e5c2;box-shadow:0 0 15px rgba(212,175,55,0.15)}}
+.tutorial-hint-title{font-family:'Cinzel',serif;color:var(--gold);font-size:0.95rem;margin-bottom:0.4rem;display:flex;align-items:center;gap:0.4rem}
+.tutorial-hint-title::before{content:'💡'}
+.tutorial-hint-text{color:var(--text);font-size:0.9rem;line-height:1.5}
+.tutorial-hint-text strong{color:var(--gold)}
+.tutorial-hint-text em{color:#c9a96e;font-style:normal;background:rgba(212,175,55,0.1);padding:0 0.2rem;border-radius:3px}
+.hint-next-btn{margin-top:0.6rem;padding:0.4rem 1rem;border:1px solid var(--gold);border-radius:8px;background:rgba(212,175,55,0.15);color:var(--gold);font-family:'Cinzel',serif;font-size:0.8rem;cursor:pointer;transition:all 0.2s}
+.hint-next-btn:hover{background:rgba(212,175,55,0.3);transform:translateY(-1px)}
+
+/* ===== TABLE ===== */
+.table-area{
+  background:linear-gradient(180deg,rgba(0,0,0,0.5) 0%,rgba(45,10,10,0.3) 50%,rgba(0,0,0,0.5) 100%);
+  border:2px solid var(--table-border);border-radius:18px;min-height:200px;padding:1.2rem;
+  margin:0.6rem auto;max-width:900px;position:relative;
+  box-shadow:inset 0 0 40px rgba(0,0,0,0.3),0 10px 30px rgba(0,0,0,0.3);
+}
+.table-label{position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:linear-gradient(90deg,var(--bg-secondary),var(--accent),var(--bg-secondary));border:1px solid var(--accent);border-radius:12px;padding:0.15rem 1.2rem;font-family:'Cinzel',serif;font-size:0.8rem;color:var(--gold);letter-spacing:0.1em}
+.deck-info{position:absolute;top:8px;right:12px;font-size:0.75rem;color:#a08060}
+.table-cards{display:flex;flex-wrap:wrap;justify-content:center;gap:0.7rem;align-items:center;min-height:140px}
+
+/* ===== CARDS ===== */
+.card{
+  width:80px;height:122px;background:var(--card-bg);border-radius:10px;border:1px solid var(--card-border);
+  box-shadow:0 4px 12px rgba(0,0,0,0.3),0 1px 3px rgba(0,0,0,0.2);
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:5px;
+  position:relative;cursor:default;user-select:none;transition:all 0.25s ease;font-family:'Playfair Display',serif;
+}
+.card.selectable{cursor:pointer}
+.card.selectable:hover{transform:translateY(-8px);box-shadow:0 12px 25px rgba(212,175,55,0.25),0 4px 8px rgba(0,0,0,0.3);border-color:var(--gold)}
+.card.selected{transform:translateY(-12px);box-shadow:0 0 25px rgba(212,175,55,0.4),0 8px 20px rgba(0,0,0,0.3);border:2px solid var(--gold)}
+.card.table-card{cursor:pointer}
+.card.table-card:hover{transform:translateY(-5px);box-shadow:0 8px 20px rgba(212,175,55,0.2);border-color:var(--gold)}
+.card.table-card.selected{transform:translateY(-10px);box-shadow:0 0 20px rgba(212,175,55,0.5);border:2px solid var(--gold);background:linear-gradient(145deg,#fffef8,#faf5e8)}
+.card.capture-hint{animation:captureHintPulse 1.2s ease-in-out infinite;border:2px solid var(--gold)!important;box-shadow:0 0 15px var(--hint-color)}
+@keyframes captureHintPulse{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+
+.card-back{
+  background:linear-gradient(145deg,var(--accent) 0%,var(--bg-secondary) 50%,var(--bg-primary) 100%);
+  border:2px solid var(--btn-border);display:flex;align-items:center;justify-content:center;
+}
+.card-back::before{content:'✦';font-size:2rem;color:var(--gold);opacity:0.6}
+
+.card-top{align-self:flex-start;font-size:0.8rem;font-weight:700;line-height:1}
+.card-center{font-size:2rem;line-height:1}
+.card-bottom{align-self:flex-end;font-size:0.8rem;font-weight:700;line-height:1;transform:rotate(180deg)}
+
+.suit-coins{color:#d4af37}
+.suit-cups{color:#c41e3a}
+.suit-swords{color:#2c3e50}
+.suit-clubs{color:#27ae60}
+
+/* Card styles from achievements */
+.card.style-golden{border:2px solid #d4af37;box-shadow:0 0 12px rgba(212,175,55,0.35),0 4px 12px rgba(0,0,0,0.3)}
+.card.style-cyber{border:2px solid #00f0ff;box-shadow:0 0 12px rgba(0,240,255,0.35),0 4px 12px rgba(0,0,0,0.3)}
+.card.style-neon{border:2px solid #f472b6;box-shadow:0 0 12px rgba(244,114,182,0.35),0 4px 12px rgba(0,0,0,0.3)}
+.card.style-vintage{border:2px solid #8b6914;background:linear-gradient(145deg,#f5e6c8,#e8d5a8)}
+.card.style-royal{border:2px solid #7c3aed;box-shadow:0 0 12px rgba(124,58,237,0.35),0 4px 12px rgba(0,0,0,0.3)}
+
+/* ===== HANDS ===== */
+.hand-area{margin:0.6rem auto;max-width:900px;padding:0.8rem;border-radius:12px;position:relative}
+.ai-hand{background:linear-gradient(180deg,rgba(45,10,10,0.5) 0%,rgba(26,5,5,0.3) 100%);border:1px solid var(--accent)}
+.player-hand{background:linear-gradient(180deg,rgba(26,5,5,0.3) 0%,rgba(45,10,10,0.5) 100%);border:1px solid var(--accent)}
+.hand-label{font-family:'Cinzel',serif;font-size:0.85rem;color:#a08060;margin-bottom:0.6rem;text-align:center;letter-spacing:0.1em}
+.hand-cards{display:flex;justify-content:center;gap:0.7rem;flex-wrap:wrap}
+
+/* ===== ACTION BAR ===== */
+.action-bar{display:flex;justify-content:center;gap:0.8rem;margin:0.6rem auto;max-width:900px;flex-wrap:wrap}
+.action-btn{
+  padding:0.7rem 1.8rem;border:2px solid var(--btn-border);border-radius:12px;
+  background:linear-gradient(145deg,var(--accent) 0%,var(--bg-secondary) 100%);
+  color:var(--text);font-family:'Cinzel',serif;font-size:0.95rem;cursor:pointer;
+  transition:all 0.3s ease;letter-spacing:0.05em;
+}
+.action-btn:hover:not(:disabled){border-color:var(--gold);transform:translateY(-2px);box-shadow:0 8px 20px rgba(212,175,55,0.15)}
+.action-btn:disabled{opacity:0.4;cursor:not-allowed}
+.action-btn.primary{border-color:var(--gold);background:linear-gradient(145deg,#6b1c2e 0%,var(--accent) 100%)}
+
+/* Sum preview */
+.sum-preview{
+  text-align:center;font-size:0.85rem;color:var(--gold);min-height:1.5rem;
+  font-family:'Cinzel',serif;letter-spacing:0.05em;
+}
+
+/* ===== LOG ===== */
+.game-log{
+  max-width:900px;margin:0.6rem auto;width:100%;
+  background:var(--log-bg);border:1px solid var(--accent);border-radius:10px;
+  padding:0.8rem;max-height:130px;overflow-y:auto;font-size:0.82rem;
+}
+.log-entry{padding:0.25rem 0;border-bottom:1px solid rgba(107,28,46,0.25);color:#c9b896}
+.log-entry:last-child{border-bottom:none}
+.log-entry.player{color:#7ec8a0}
+.log-entry.ai{color:#e8a0a0}
+.log-entry.scopa{color:var(--gold);font-weight:700}
+.log-entry.system{color:#a08060;font-style:italic}
+.log-entry.tutorial{color:#f4e5c2;background:rgba(212,175,55,0.06);padding:0.2rem 0.4rem;border-radius:4px;margin:0.15rem 0}
+
+/* ===== MODALS ===== */
+.modal-overlay{
+  display:none;position:fixed;top:0;left:0;width:100%;height:100%;
+  background:rgba(0,0,0,0.85);z-index:100;justify-content:center;align-items:center;padding:1rem;
+}
+.modal-overlay.active{display:flex}
+.modal-content{
+  background:linear-gradient(145deg,var(--accent) 0%,var(--bg-secondary) 100%);
+  border:2px solid var(--btn-border);border-radius:18px;padding:1.8rem;
+  max-width:500px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.6);
+  max-height:90vh;overflow-y:auto;
+}
+.modal-title{font-family:'Cinzel',serif;font-size:1.6rem;color:var(--gold);margin-bottom:0.8rem}
+.modal-text{color:#c9b896;margin-bottom:1.2rem;line-height:1.6;font-size:0.95rem}
+.modal-buttons{display:flex;gap:0.8rem;justify-content:center;flex-wrap:wrap}
+
+/* Captured cards grid in modal */
+.captured-grid{display:flex;flex-wrap:wrap;gap:0.4rem;justify-content:center;margin:0.8rem 0;max-height:300px;overflow-y:auto;padding:0.5rem;background:rgba(0,0,0,0.2);border-radius:10px}
+.captured-grid .card{width:55px;height:85px;font-size:0.7rem}
+.captured-grid .card-center{font-size:1.4rem}
+.captured-section{margin-bottom:1rem}
+.captured-section-title{font-family:'Cinzel',serif;color:var(--gold);font-size:1rem;margin-bottom:0.4rem}
+
+/* ===== THEMES SCREEN ===== */
+.themes-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:0.8rem;margin:1rem 0}
+.theme-option{
+  border:2px solid var(--accent);border-radius:12px;padding:0.8rem;cursor:pointer;
+  transition:all 0.3s;text-align:center;background:rgba(0,0,0,0.3);
+}
+.theme-option:hover{border-color:var(--gold);transform:translateY(-3px)}
+.theme-option.active{border-color:var(--gold);box-shadow:0 0 15px rgba(212,175,55,0.2)}
+.theme-preview{width:100%;height:50px;border-radius:8px;margin-bottom:0.5rem;border:1px solid rgba(255,255,255,0.1)}
+.theme-name{font-family:'Cinzel',serif;font-size:0.8rem;color:var(--text)}
+
+
+
+
+/* ===== STATS ===== */
+.stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:0.6rem;margin:1rem 0}
+.stat-item{background:rgba(0,0,0,0.3);border:1px solid var(--accent);border-radius:10px;padding:0.7rem;text-align:center}
+.stat-value{font-family:'Cinzel',serif;font-size:1.4rem;color:var(--gold)}
+.stat-label{font-size:0.75rem;color:#a08060;margin-top:0.2rem}
+
+/* ===== ONLINE ===== */
+.online-code{display:flex;gap:0.5rem;justify-content:center;margin:1rem 0}
+.online-code input{
+  width:55px;height:55px;text-align:center;font-size:1.5rem;font-family:'Cinzel',serif;
+  background:rgba(0,0,0,0.4);border:2px solid var(--accent);border-radius:10px;color:var(--gold);
+}
+.online-code input:focus{outline:none;border-color:var(--gold)}
+.online-status{font-size:0.85rem;color:#a08060;margin:0.5rem 0;min-height:1.5rem}
+
+/* ===== CONFETTI CANVAS ===== */
+#confettiCanvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:50}
+
+/* ===== ANIMATIONS ===== */
+@keyframes scopaFlash{0%,100%{box-shadow:0 0 0 transparent}50%{box-shadow:0 0 30px rgba(212,175,55,0.5)}}
+.scopa-animation{animation:scopaFlash 1s ease-in-out 3}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:768px){
+  .game-title{font-size:2.5rem}
+  .card{width:62px;height:95px}
+  .card-center{font-size:1.5rem}
+  .table-area{min-height:140px;padding:1rem}
+  .menu-card{padding:1.2rem}
+  .tutorial-hint{padding:0.6rem}
+  .game-header{gap:0.3rem}
+  .score-badge{padding:0.25rem 0.4rem}
+  .match-bar-label{display:none}
+}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg-primary)}
+::-webkit-scrollbar-thumb{background:var(--accent);border-radius:3px}
+</style>
+</head>
+<body>
+<div class="bg-particles" id="particles"></div>
+<canvas id="confettiCanvas"></canvas>
+
+<!-- MENU SCREEN -->
+<div class="screen active" id="menuScreen">
+  <div class="game-title">SCOPA</div>
+  <div class="subtitle">Итальянская карточная игра</div>
+  <div class="menu-card">
+    <div class="menu-label">Выберите режим</div>
+    <button class="difficulty-btn tutorial" onclick="startGame('tutorial')">✨ Обучение<span class="btn-desc">Подсказки и объяснения для новичков</span></button>
+    <button class="difficulty-btn easy" onclick="startGame('easy')">Лёгкий<span class="btn-desc">ИИ играет случайно</span></button>
+    <button class="difficulty-btn medium" onclick="startGame('medium')">Средний<span class="btn-desc">ИИ использует стратегию</span></button>
+    <button class="difficulty-btn hard" onclick="startGame('hard')">Сложный<span class="btn-desc">ИИ считает карты</span></button>
+    <div class="btn-row">
+      <button class="difficulty-btn twoplayer" onclick="startGame('hotseat')">👥 2 игрока<span class="btn-desc">Hot-seat за одним устройством</span></button>
+      <button class="difficulty-btn online" onclick="showScreen('onlineScreen')">🌐 Онлайн<span class="btn-desc">Играй с другом по коду</span></button>
+    </div>
+    <div class="btn-row">
+      <button class="panel-btn" onclick="showScreen('themesScreen')">🎨 Темы<span class="btn-desc">Оформление и дизайн карт</span></button>
+
+    </div>
+    <div class="btn-row">
+      <button class="panel-btn" onclick="showScreen('statsScreen')">📊 Статистика<span class="btn-desc">Ваши результаты</span></button>
+      <button class="panel-btn" onclick="showRules()">📜 Правила<span class="btn-desc">Как играть в Scopa</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- ONLINE SCREEN -->
+<div class="screen" id="onlineScreen">
+  <div class="game-title">SCOPA</div>
+  <div class="subtitle">Онлайн-игра</div>
+  <div class="panel-card">
+    <div class="menu-label">Игра с другом</div>
+    <button class="panel-btn" onclick="createOnlineRoom()">🏠 Создать комнату</button>
+    <div id="hostCodeArea" style="display:none;margin:1rem 0;">
+      <div style="font-size:0.85rem;color:#a08060;margin-bottom:0.5rem">Ваш код:</div>
+      <div id="hostCode" style="font-family:'Cinzel',serif;font-size:2rem;color:var(--gold);letter-spacing:0.3em;"></div>
+      <div class="online-status" id="hostStatus">Ожидание подключения...</div>
+    </div>
+    <hr style="border:none;border-top:1px solid var(--accent);margin:1rem 0">
+    <div style="font-size:0.85rem;color:#a08060;margin-bottom:0.5rem">Присоединиться к комнате:</div>
+    <div class="online-code">
+      <input type="text" maxlength="1" id="code1" oninput="moveCode(1)" onkeydown="moveCodeBack(1)">
+      <input type="text" maxlength="1" id="code2" oninput="moveCode(2)" onkeydown="moveCodeBack(2)">
+      <input type="text" maxlength="1" id="code3" oninput="moveCode(3)" onkeydown="moveCodeBack(3)">
+      <input type="text" maxlength="1" id="code4" oninput="moveCode(4)" onkeydown="moveCodeBack(4)">
+    </div>
+    <div class="online-status" id="joinStatus"></div>
+    <button class="panel-btn" onclick="joinOnlineRoom()" style="margin-top:0.5rem">🔗 Подключиться</button>
+    <button class="back-btn" onclick="showScreen('menuScreen')" style="margin-top:1rem">← Назад в меню</button>
+  </div>
+</div>
+
+<!-- THEMES SCREEN -->
+<div class="screen" id="themesScreen">
+  <div class="game-title">SCOPA</div>
+  <div class="subtitle">Темы оформления</div>
+  <div class="panel-card">
+    <div class="menu-label">Цветовая тема</div>
+    <div class="themes-grid" id="themesGrid"></div>
+    <hr style="border:none;border-top:1px solid var(--accent);margin:1rem 0">
+    <div class="menu-label">Дизайн карт</div>
+    <div class="themes-grid" id="cardStylesGrid"></div>
+    <button class="back-btn" onclick="showScreen('menuScreen')">← Назад</button>
+  </div>
+</div>
+
+
+
+<!-- STATS SCREEN -->
+<div class="screen" id="statsScreen">
+  <div class="game-title">SCOPA</div>
+  <div class="subtitle">Статистика</div>
+  <div class="panel-card">
+    <div class="menu-label">Ваши результаты</div>
+    <div class="stats-grid" id="statsGrid"></div>
+    <button class="back-btn" onclick="showScreen('menuScreen')">← Назад</button>
+  </div>
+</div>
+
+<!-- GAME SCREEN -->
+<div class="screen" id="gameScreen">
+  <div class="game-header">
+    <div class="header-left">
+      <div class="score-badge"><div class="label">Игрок</div><div class="value" id="playerScore">0</div></div>
+      <div class="score-badge"><div class="label">Карт</div><div class="value" id="playerCards">0</div></div>
+      <div class="score-badge"><div class="label">Скопа</div><div class="value" id="playerScopa">0</div></div>
+    </div>
+    <div class="turn-indicator" id="turnIndicator">Ваш ход</div>
+    <div class="header-right">
+      <div class="score-badge"><div class="label">Скопа</div><div class="value" id="aiScopa">0</div></div>
+      <div class="score-badge"><div class="label">Карт</div><div class="value" id="aiCards">0</div></div>
+      <div class="score-badge"><div class="label">Компьютер</div><div class="value" id="aiScore">0</div></div>
+      <button class="menu-btn" onclick="backToMenu()">Меню</button>
+    </div>
+  </div>
+
+  <!-- Match progress bar -->
+  <div class="match-bar" id="matchBar" style="display:none">
+    <span class="match-bar-label">Матч до 11</span>
+    <div class="match-progress">
+      <div class="match-fill-player" id="matchFillPlayer" style="width:0%"></div>
+      <div class="match-fill-ai" id="matchFillAi" style="width:0%"></div>
+    </div>
+    <span class="match-scores" id="matchScores">0 : 0</span>
+  </div>
+
+  <!-- Card values reference -->
+  <div class="card-values-panel">
+    <span class="card-values-label">Карта = очки:</span>
+    <span class="card-value-item"><span class="card-value-rank">Т</span><span class="card-value-eq">=</span><span class="card-value-points">1</span></span>
+    <span class="card-value-item"><span class="card-value-rank">2</span><span class="card-value-eq">=</span><span class="card-value-points">2</span></span>
+    <span class="card-value-item"><span class="card-value-rank">3</span><span class="card-value-eq">=</span><span class="card-value-points">3</span></span>
+    <span class="card-value-item"><span class="card-value-rank">4</span><span class="card-value-eq">=</span><span class="card-value-points">4</span></span>
+    <span class="card-value-item"><span class="card-value-rank">5</span><span class="card-value-eq">=</span><span class="card-value-points">5</span></span>
+    <span class="card-value-item"><span class="card-value-rank">6</span><span class="card-value-eq">=</span><span class="card-value-points">6</span></span>
+    <span class="card-value-item"><span class="card-value-rank">7</span><span class="card-value-eq">=</span><span class="card-value-points">7</span></span>
+    <span class="card-value-item"><span class="card-value-rank">В</span><span class="card-value-eq">=</span><span class="card-value-points">8</span></span>
+    <span class="card-value-item"><span class="card-value-rank">Д</span><span class="card-value-eq">=</span><span class="card-value-points">9</span></span>
+    <span class="card-value-item"><span class="card-value-rank">К</span><span class="card-value-eq">=</span><span class="card-value-points">10</span></span>
+  </div>
+
+  <!-- Tutorial hint -->
+  <div class="tutorial-hint" id="tutorialHint">
+    <div class="tutorial-hint-title">Подсказка</div>
+    <div class="tutorial-hint-text" id="tutorialHintText"></div>
+    <button class="hint-next-btn" id="hintNextBtn" onclick="nextTutorialStep()" style="display:none">Понятно, продолжить →</button>
+  </div>
+
+  <div class="hand-area ai-hand">
+    <div class="hand-label" id="aiHandLabel">Карты компьютера</div>
+    <div class="hand-cards" id="aiHand"></div>
+  </div>
+
+  <div class="table-area" id="tableArea">
+    <div class="table-label">СТОЛ</div>
+    <div class="deck-info" id="deckInfo">Колода: 0</div>
+    <div class="table-cards" id="tableCards"></div>
+  </div>
+
+  <div class="action-bar" id="actionBar">
+    <button class="action-btn" id="placeBtn" onclick="placeCard()" disabled>Положить на стол</button>
+    <button class="action-btn primary" id="captureBtn" onclick="captureCards()" disabled>Захватить</button>
+    <button class="action-btn" id="hintBtn" onclick="showBestMove()" style="display:none" title="Подсказка">💡</button>
+    <button class="action-btn" id="capturedBtn" onclick="showCapturedModal()" title="Захваченные карты">📋</button>
+  </div>
+
+  <div class="sum-preview" id="sumPreview"></div>
+
+  <div class="hand-area player-hand">
+    <div class="hand-label" id="playerHandLabel">Ваши карты (выберите карту и карты на столе)</div>
+    <div class="hand-cards" id="playerHand"></div>
+  </div>
+
+  <div class="game-log" id="gameLog"></div>
+</div>
+
+<!-- CAPTURED CARDS MODAL -->
+<div class="modal-overlay" id="capturedModal">
+  <div class="modal-content">
+    <div class="modal-title">Захваченные карты</div>
+    <div id="capturedContent"></div>
+    <div class="modal-buttons"><button class="action-btn primary" onclick="hideCapturedModal()">Закрыть</button></div>
+  </div>
+</div>
+
+<!-- END ROUND MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal-content">
+    <div class="modal-title" id="modalTitle">Заголовок</div>
+    <div class="modal-text" id="modalText">Текст</div>
+    <div class="modal-buttons" id="modalButtons"></div>
+  </div>
+</div>
+
+<!-- END MATCH MODAL -->
+<div class="modal-overlay" id="matchModal">
+  <div class="modal-content">
+    <div class="modal-title" id="matchModalTitle">Матч окончен!</div>
+    <div class="modal-text" id="matchModalText"></div>
+    <div class="modal-buttons" id="matchModalButtons"></div>
+  </div>
+</div>
+
+<script>
+// ==================== AUDIO ENGINE ====================
+const AudioEngine = {
+  ctx: null,
+  enabled: true,
+  init() {
+    try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {}
+  },
+  resume() { if(this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
+  tone(freq, type, duration, vol = 0.15) {
+    if(!this.ctx || !this.enabled) return;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, this.ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+    o.connect(g); g.connect(this.ctx.destination);
+    o.start(); o.stop(this.ctx.currentTime + duration);
+  },
+  noise(duration, vol = 0.1) {
+    if(!this.ctx || !this.enabled) return;
+    const b = this.ctx.createBuffer(1, this.ctx.sampleRate * duration, this.ctx.sampleRate);
+    const d = b.getChannelData(0);
+    for(let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const s = this.ctx.createBufferSource(); s.buffer = b;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(vol, this.ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+    s.connect(g); g.connect(this.ctx.destination); s.start();
+  },
+  click() { this.resume(); this.tone(880, 'sine', 0.06, 0.08); },
+  select() { this.resume(); this.tone(660, 'sine', 0.05, 0.06); },
+  capture() { this.resume(); [523,659,784,1047].forEach((f,i)=>setTimeout(()=>this.tone(f,'sine',0.12,0.1),i*60)); },
+  scopa() { this.resume(); [523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>this.tone(f,'square',0.18,0.08),i*80)); },
+  deal() { this.resume(); this.noise(0.08, 0.05); },
+  error() { this.resume(); this.tone(200, 'sawtooth', 0.25, 0.08); },
+  win() { this.resume(); [523,659,784,1047,784,1047,1319].forEach((f,i)=>setTimeout(()=>this.tone(f,'sine',0.2,0.1),i*100)); },
+  place() { this.resume(); this.tone(440, 'triangle', 0.1, 0.06); }
+};
+
+// ==================== CONFETTI ENGINE ====================
+const ConfettiEngine = {
+  canvas: null, ctx: null, particles: [], running: false,
+  init() {
+    this.canvas = document.getElementById('confettiCanvas');
+    this.ctx = this.canvas.getContext('2d');
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+  },
+  resize() { this.canvas.width = window.innerWidth; this.canvas.height = window.innerHeight; },
+  burst(count = 100) {
+    const colors = ['#d4af37','#f4e5c2','#4ade80','#f87171','#60a5fa','#c084fc','#f472b6'];
+    for(let i = 0; i < count; i++) {
+      this.particles.push({
+        x: this.canvas.width / 2, y: this.canvas.height / 2,
+        vx: (Math.random() - 0.5) * 16, vy: (Math.random() - 0.5) * 16 - 4,
+        life: 1, decay: 0.005 + Math.random() * 0.01,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        size: 3 + Math.random() * 6, rotation: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 0.2
+      });
+    }
+    if(!this.running) { this.running = true; this.loop(); }
+  },
+  loop() {
+    if(!this.running) return;
+    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    this.particles = this.particles.filter(p => {
+      p.x += p.vx; p.y += p.vy; p.vy += 0.15;
+      p.life -= p.decay; p.rotation += p.rotSpeed;
+      if(p.life <= 0) return false;
+      this.ctx.save();
+      this.ctx.translate(p.x, p.y); this.ctx.rotate(p.rotation);
+      this.ctx.fillStyle = p.color; this.ctx.globalAlpha = p.life;
+      this.ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size);
+      this.ctx.restore();
+      return true;
+    });
+    if(this.particles.length === 0) this.running = false;
+    else requestAnimationFrame(() => this.loop());
+  }
+};
+ConfettiEngine.init();
+
+// ==================== STATS ====================
+const DEFAULT_STATS = {
+  gamesPlayed: 0, gamesWon: 0, gamesLost: 0, draws: 0,
+  totalScopa: 0, totalCaptures: 0, bestStreak: 0, currentStreak: 0,
+  fastestMove: 999, totalMoves: 0, coinsCollected: 0,
+  matchWins: 0, matchLosses: 0, onlineWins: 0, onlineLosses: 0
+};
+
+
+
+const THEMES = [
+  { id: 'classic', name: 'Классика', color: '#4a1528' },
+  { id: 'green-velvet', name: 'Зелёное сукно', color: '#1a4a1a' },
+  { id: 'golden-palace', name: 'Золотой дворец', color: '#4a3500' },
+  { id: 'midnight', name: 'Полночь', color: '#15214a' },
+  { id: 'royal-purple', name: 'Королевский пурпур', color: '#4a1560' },
+  { id: 'forest', name: 'Лесная чаща', color: '#2a4a1a' },
+  { id: 'crimson', name: 'Алый рассвет', color: '#5c0e0e' },
+  { id: 'obsidian', name: 'Обсидиан', color: '#2d2d2d' }
+];
+
+const CARD_STYLES = [
+  { id: 'default', name: 'Стандартный', border: '#d4c5b0', glow: 'transparent' },
+  { id: 'golden', name: 'Золотой', border: '#d4af37', glow: 'rgba(212,175,55,0.35)' },
+  { id: 'cyber', name: 'Кибер', border: '#00f0ff', glow: 'rgba(0,240,255,0.35)' },
+  { id: 'neon', name: 'Неоновый', border: '#f472b6', glow: 'rgba(244,114,182,0.35)' },
+  { id: 'vintage', name: 'Винтажный', border: '#8b6914', glow: 'transparent' },
+  { id: 'royal', name: 'Королевский', border: '#7c3aed', glow: 'rgba(124,58,237,0.35)' }
+];
+
+let currentCardStyle = 'default';
+
+function getCardStyle() {
+  return currentCardStyle;
+}
+
+function setCardStyle(styleId) {
+  currentCardStyle = styleId;
+  renderThemes();
+  // Re-render current game if active
+  if(document.getElementById('gameScreen').classList.contains('active')) {
+    renderTable(); renderHands();
+  }
+}
+
+function loadStats() {
+  try { return JSON.parse(localStorage.getItem('scopa_stats')) || {...DEFAULT_STATS}; }
+  catch(e) { return {...DEFAULT_STATS}; }
+}
+function saveStats(s) { localStorage.setItem('scopa_stats', JSON.stringify(s)); }
+let stats = loadStats();
+
+
+
+
+
+// inject popup animations
+
+
+function renderThemes() {
+  const grid = document.getElementById('themesGrid');
+  grid.innerHTML = THEMES.map(t => {
+    const active = document.body.classList.contains('theme-' + t.id) || (t.id === 'classic' && !document.body.className.match(/theme-/));
+    return `<div class="theme-option ${active ? 'active' : ''}" onclick="setTheme('${t.id}')">
+      <div class="theme-preview" style="background:${t.color}"></div>
+      <div class="theme-name">${t.name}</div>
+    </div>`;
+  }).join('');
+
+  const stylesGrid = document.getElementById('cardStylesGrid');
+  if(stylesGrid) {
+    stylesGrid.innerHTML = CARD_STYLES.map(s => {
+      const active = currentCardStyle === s.id;
+      return `<div class="theme-option ${active ? 'active' : ''}" onclick="setCardStyle('${s.id}')">
+        <div class="theme-preview" style="background:linear-gradient(145deg,#faf8f5,#f0ebe3);border:2px solid ${s.border};box-shadow:0 0 10px ${s.glow};display:flex;align-items:center;justify-content:center;font-size:1.5rem;color:${s.border}">♠</div>
+        <div class="theme-name">${s.name}</div>
+      </div>`;
+    }).join('');
+  }
+}
+
+function setTheme(id) {
+  document.body.className = document.body.className.replace(/theme-\S+/g, '').trim();
+  if(id !== 'classic') document.body.classList.add('theme-' + id);
+  renderThemes();
+}
+
+
+
+function renderStats() {
+  const grid = document.getElementById('statsGrid');
+  const s = loadStats();
+  const items = [
+    { label: 'Сыграно игр', value: s.gamesPlayed },
+    { label: 'Побед', value: s.gamesWon },
+    { label: 'Поражений', value: s.gamesLost },
+    { label: 'Ничьих', value: s.draws },
+    { label: 'Всего скопа', value: s.totalScopa },
+    { label: 'Всего захватов', value: s.totalCaptures },
+    { label: 'Лучшая серия', value: s.bestStreak },
+    { label: 'Текущая серия', value: s.currentStreak },
+    { label: 'Побед в матчах', value: s.matchWins },
+    { label: 'Онлайн-побед', value: s.onlineWins }
+  ];
+  grid.innerHTML = items.map(i => `<div class="stat-item"><div class="stat-value">${i.value}</div><div class="stat-label">${i.label}</div></div>`).join('');
+}
+
+// ==================== GAME DATA ====================
+const SUITS = [
+  { name: 'coins', symbol: '◆', color: 'suit-coins', label: 'Монеты' },
+  { name: 'cups', symbol: '♥', color: 'suit-cups', label: 'Кубки' },
+  { name: 'swords', symbol: '♠', color: 'suit-swords', label: 'Мечи' },
+  { name: 'clubs', symbol: '♣', color: 'suit-clubs', label: 'Жезлы' }
+];
+const RANKS = [
+  { value: 1, label: 'Т' }, { value: 2, label: '2' }, { value: 3, label: '3' },
+  { value: 4, label: '4' }, { value: 5, label: '5' }, { value: 6, label: '6' },
+  { value: 7, label: '7' }, { value: 8, label: 'В' }, { value: 9, label: 'Д' }, { value: 10, label: 'К' }
+];
+
+// ==================== GAME STATE ====================
+let gameState = {
+  deck: [], table: [], playerHand: [], aiHand: [],
+  playerCaptures: [], aiCaptures: [],
+  playerScopa: 0, aiScopa: 0,
+  turn: 'player', difficulty: 'easy', mode: 'easy',
+  selectedHandCard: null, selectedTableCards: new Set(),
+  lastCapture: 'player', gameOver: false,
+  matchPlayerScore: 0, matchAiScore: 0,
+  isMatch: false, isHotseat: false,
+  moveStartTime: 0, roundCount: 0
+};
+
+let tutorialState = {
+  active: false, step: 0, waitingForAction: false,
+  expectedAction: null, hintShown: false,
+  firstCaptureDone: false, firstPlaceDone: false,
+  firstScopaDone: false, coinsExplained: false,
+  primieraExplained: false, sevenCoinsExplained: false
+};
+
+const TUTORIAL_STEPS = [
+  { title: 'Добро пожаловать в Scopa!', text: 'Scopa — итальянская карточная игра. Цель: захватывать карты со стола и набрать больше очков. <strong>Ваш ход первый!</strong> Выберите карту из вашей руки.', waitFor: 'selectHand', highlight: 'playerHand' },
+  { title: 'Отлично!', text: 'Теперь посмотрите на стол. Если ваша карта <em>равна по значению</em> любой карте на столе — вы <strong>обязаны</strong> захватить её одной картой. Если нет — можно найти <em>сумму</em> карт, равную вашей.', waitFor: 'selectTable', highlight: 'tableCards' },
+  { title: 'Захват!', text: 'Нажмите кнопку <strong>«Захватить»</strong>, чтобы забрать карты. Захваченные карты идут в вашу стопку и принесут очки в конце раунда.', waitFor: 'capture', highlight: 'captureBtn' },
+  { title: 'Положить на стол', text: 'Если нечего захватывать — положите карту на стол кнопкой <strong>«Положить на стол»</strong>. Но будьте осторожны: не оставляйте компьютеру лёгкие захваты!', waitFor: 'place', highlight: 'placeBtn' },
+  { title: 'Скопа — великая победа!', text: 'Если вы забираете <em>все</em> карты со стола — это <strong>СКОПА!</strong> Вы получаете +1 очко сразу. Постарайтесь делать скопа!', waitFor: 'any', highlight: 'tableArea' },
+  { title: 'Монеты — золото игры', text: 'Масть <strong>Монеты (◆)</strong> — самая ценная. Кто соберёт больше монет, получит +1 очко. А <strong>7 Монет (7◆)</strong> — король игры, за него тоже +1 очко!', waitFor: 'any', highlight: 'none' },
+  { title: 'Примьера — мастерство', text: 'В конце раунда считается <strong>Примьера</strong> — сумма лучших карт каждой масти. 7=21, 6=18, Т=16, 5=15, 4=14, 3=13, 2=12, В/Д/К=10. У кого больше — +1 очко.', waitFor: 'any', highlight: 'none' },
+  { title: 'Вы готовы!', text: 'Теперь играйте сами! В обучении ИИ лёгкий, а подсказки будут появляться при важных ситуациях. Удачи!', waitFor: 'any', highlight: 'none' }
+];
+
+// ==================== PARTICLES ====================
+function createParticles() {
+  const c = document.getElementById('particles');
+  for(let i = 0; i < 25; i++) {
+    const p = document.createElement('div'); p.className = 'particle';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.animationDelay = Math.random() * 15 + 's';
+    p.style.animationDuration = (10 + Math.random() * 10) + 's';
+    c.appendChild(p);
+  }
+}
+createParticles();
+
+// ==================== SCREEN MANAGEMENT ====================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(id === 'themesScreen') renderThemes();
+  if(id === 'statsScreen') renderStats();
+}
+
+// ==================== TUTORIAL ====================
+function showTutorialHint(title, text, showNext = false) {
+  document.querySelector('.tutorial-hint-title').textContent = title;
+  document.getElementById('tutorialHintText').innerHTML = text;
+  document.getElementById('hintNextBtn').style.display = showNext ? 'inline-block' : 'none';
+  document.getElementById('tutorialHint').classList.add('active');
+  tutorialState.hintShown = true;
+}
+function hideTutorialHint() { document.getElementById('tutorialHint').classList.remove('active'); tutorialState.hintShown = false; }
+function nextTutorialStep() {
+  tutorialState.step++; tutorialState.waitingForAction = true; tutorialState.hintShown = false;
+  if(tutorialState.step < TUTORIAL_STEPS.length) {
+    const step = TUTORIAL_STEPS[tutorialState.step];
+    showTutorialHint(step.title, step.text, true);
+    tutorialState.expectedAction = step.waitFor;
+  } else {
+    hideTutorialHint(); tutorialState.active = false;
+    addLog('Обучение завершено! Играйте самостоятельно.', 'tutorial');
+    document.getElementById('playerHandLabel').textContent = 'Ваши карты (выберите карту и карты на столе)';
+  }
+}
+function checkTutorialProgress(action) {
+  if(!tutorialState.active || !tutorialState.waitingForAction) return;
+  const expected = tutorialState.expectedAction;
+  if(expected === 'any' || expected === action) {
+    tutorialState.waitingForAction = false;
+    if(tutorialState.step < TUTORIAL_STEPS.length - 1) {
+      if(expected === 'any') setTimeout(() => nextTutorialStep(), 600);
+    } else setTimeout(() => nextTutorialStep(), 600);
+  }
+}
+function giveContextualHint() {
+  if(!tutorialState.active || tutorialState.hintShown) return;
+  if(!tutorialState.firstScopaDone) {
+    for(const card of gameState.playerHand) {
+      const captures = findCaptures(card, gameState.table);
+      for(const cap of captures) {
+        const remaining = gameState.table.filter(c => !cap.find(cc => cc.id === c.id));
+        if(remaining.length === 0) {
+          showTutorialHint('Возможна СКОПА!', `Если вы сыграете <strong>${cardName(card)}</strong> и захватите ${cap.map(cardName).join(', ')}, стол опустеет — это <strong>СКОПА</strong> (+1 очко)!`, false);
+          tutorialState.firstScopaDone = true; return;
+        }
+      }
+    }
+  }
+  if(!tutorialState.sevenCoinsExplained) {
+    const has7 = gameState.playerHand.find(c => c.suit === 0 && c.value === 7);
+    if(has7) { showTutorialHint('7 Монет!', 'У вас <strong>7 Монет (7◆)</strong> — самая ценная карта! Постарайтесь захватить ею карты или сохранить для конца раунда.', false); tutorialState.sevenCoinsExplained = true; return; }
+  }
+  if(!tutorialState.coinsExplained) {
+    for(const card of gameState.playerHand) {
+      const captures = findCaptures(card, gameState.table);
+      for(const cap of captures) { if(cap.some(c => c.suit === 0)) { showTutorialHint('Монеты на столе!', 'На столе есть <strong>Монеты (◆)</strong>. Постарайтесь их захватить — кто больше монет, получит +1 очко!', false); tutorialState.coinsExplained = true; return; }}
+    }
+  }
+  if(!gameState.selectedHandCard) {
+    for(const card of gameState.playerHand) {
+      const captures = findCaptures(card, gameState.table);
+      if(captures.length > 0) { showTutorialHint('Есть захват!', `Картой <strong>${cardName(card)}</strong> можно захватить ${captures[0].map(cardName).join(', ')}. Выберите карту и нажмите «Захватить»!`, false); return; }
+    }
+  }
+}
+
+// ==================== ONLINE (PeerJS) ====================
+let peer = null, conn = null, onlineRole = null;
+
+function createOnlineRoom() {
+  const code = Math.floor(1000 + Math.random() * 9000);
+  document.getElementById('hostCodeArea').style.display = 'block';
+  document.getElementById('hostCode').textContent = code;
+  document.getElementById('hostStatus').textContent = 'Создание комнаты...';
+  try {
+    peer = new Peer('scopa-room-' + code, { host: '0.peerjs.com', secure: true, port: 443, debug: 0 });
+    peer.on('open', () => { document.getElementById('hostStatus').textContent = 'Ожидание соперника...'; });
+    peer.on('connection', (c) => {
+      conn = c; conn.on('open', () => {
+        document.getElementById('hostStatus').textContent = 'Соперник подключился! Начинаем...';
+        conn.on('data', handleOnlineData);
+        setTimeout(() => startOnlineGame('host'), 800);
+      });
+      conn.on('close', () => { document.getElementById('hostStatus').textContent = 'Соперник отключился'; });
+    });
+    peer.on('error', (err) => { document.getElementById('hostStatus').textContent = 'Ошибка: ' + err.type; });
+  } catch(e) { document.getElementById('hostStatus').textContent = 'PeerJS недоступен. Попробуйте 2 игрока (hot-seat).'; }
+}
+
+function moveCode(n) {
+  const el = document.getElementById('code' + n);
+  if(el.value.length >= 1 && n < 4) document.getElementById('code' + (n+1)).focus();
+}
+function moveCodeBack(n) {
+  if(event.key === 'Backspace' && !event.target.value && n > 1) document.getElementById('code' + (n-1)).focus();
+}
+
+function joinOnlineRoom() {
+  const code = ['code1','code2','code3','code4'].map(id => document.getElementById(id).value).join('');
+  if(code.length !== 4) { document.getElementById('joinStatus').textContent = 'Введите 4 цифры'; return; }
+  document.getElementById('joinStatus').textContent = 'Подключение...';
+  try {
+    peer = new Peer({ host: '0.peerjs.com', secure: true, port: 443, debug: 0 });
+    peer.on('open', () => {
+      conn = peer.connect('scopa-room-' + code);
+      conn.on('open', () => {
+        document.getElementById('joinStatus').textContent = 'Подключено! Начинаем...';
+        conn.on('data', handleOnlineData);
+        setTimeout(() => startOnlineGame('guest'), 800);
+      });
+      conn.on('error', () => { document.getElementById('joinStatus').textContent = 'Не удалось подключиться'; });
+    });
+    peer.on('error', (err) => { document.getElementById('joinStatus').textContent = 'Ошибка: ' + err.type; });
+  } catch(e) { document.getElementById('joinStatus').textContent = 'PeerJS недоступен'; }
+}
+
+function handleOnlineData(data) {
+  if(data.type === 'state') {
+    gameState = data.state;
+    if(Array.isArray(gameState.selectedTableCards)) {
+      gameState.selectedTableCards = new Set(gameState.selectedTableCards);
+    } else if(!(gameState.selectedTableCards instanceof Set)) {
+      gameState.selectedTableCards = new Set();
+    }
+    renderTable(); renderHands(); updateScores(); updateTurnIndicator(); updateButtons(); updateSumPreview();
+  } else if(data.type === 'action' && onlineRole === 'host') {
+    if(data.action === 'selectHand') { gameState.selectedHandCard = data.cardId; gameState.selectedTableCards.clear(); }
+    else if(data.action === 'selectTable') {
+      if(gameState.selectedTableCards.has(data.cardId)) gameState.selectedTableCards.delete(data.cardId);
+      else gameState.selectedTableCards.add(data.cardId);
+    }
+    else if(data.action === 'capture') { 
+      const handCard = getCardById(gameState.selectedHandCard);
+      const tableCards = Array.from(gameState.selectedTableCards).map(id => getCardById(id)).filter(c => c);
+      if(handCard && tableCards.length > 0) {
+        performCapture('player', handCard, tableCards); 
+      }
+    }
+    else if(data.action === 'place') {
+      const card = getCardById(gameState.selectedHandCard);
+      if(card) {
+        gameState.playerHand = gameState.playerHand.filter(c => c.id !== card.id);
+        gameState.table.push(card); gameState.selectedHandCard = null; gameState.selectedTableCards.clear();
+        addLog('Игрок 2 положил ' + cardName(card) + ' на стол', 'player');
+        renderHands(); renderTable(); updateButtons(); endTurn();
+      }
+    }
+    if(conn) conn.send({ type: 'state', state: serializeState() });
+  }
+}
+
+function serializeState() {
+  const state = JSON.parse(JSON.stringify(gameState));
+  if(gameState.selectedTableCards instanceof Set) {
+    state.selectedTableCards = Array.from(gameState.selectedTableCards);
+  }
+  return state;
+}
+
+function sendOnlineAction(action, cardId) {
+  if(conn && onlineRole === 'guest') conn.send({ type: 'action', action, cardId });
+}
+
+function startOnlineGame(role) {
+  onlineRole = role;
+  gameState = { deck: createDeck(), table: [], playerHand: [], aiHand: [], playerCaptures: [], aiCaptures: [], playerScopa: 0, aiScopa: 0, turn: 'player', difficulty: 'easy', mode: 'online', selectedHandCard: null, selectedTableCards: new Set(), lastCapture: 'player', gameOver: false, matchPlayerScore: 0, matchAiScore: 0, isMatch: false, isHotseat: false, moveStartTime: 0, roundCount: 0 };
+  for(let i = 0; i < 4; i++) {
+    if(gameState.deck.length > 0) gameState.table.push(gameState.deck.pop());
+  }
+  dealCards();
+  showScreen('gameScreen');
+  document.getElementById('gameLog').innerHTML = '';
+  addLog('Онлайн-игра началась! Вы — ' + (role === 'host' ? 'Игрок 1' : 'Игрок 2'), 'system');
+  document.getElementById('aiHandLabel').textContent = 'Карты соперника';
+  document.getElementById('playerHandLabel').textContent = 'Ваши карты';
+  document.getElementById('matchBar').style.display = 'none';
+  renderTable(); renderHands(); updateScores(); updateTurnIndicator(); updateButtons();
+}
+
+// ==================== DECK ====================
+function createDeck() {
+  const deck = [];
+  for(let s = 0; s < SUITS.length; s++) {
+    for(let r = 0; r < RANKS.length; r++) {
+      deck.push({ suit: s, rank: r, value: RANKS[r].value, id: s + '-' + r + '-' + Math.random().toString(36).substr(2,5) });
+    }
+  }
+  for(let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+
+// ==================== RENDERING ====================
+
+
+function cardHTML(card, options = {}) {
+  if(!options.back && (!card || card.suit === undefined || card.rank === undefined)) {
+    return `<div class="card" style="opacity:0.5"></div>`;
+  }
+  const suit = SUITS[card.suit];
+  const rank = RANKS[card.rank];
+  const classes = ['card'];
+  if(options.selectable) classes.push('selectable');
+  if(options.selected) classes.push('selected');
+  if(options.back) classes.push('card-back');
+  if(options.tableCard) classes.push('table-card');
+  if(options.captureHint) classes.push('capture-hint');
+  const style = getCardStyle();
+  if(style !== 'default') classes.push('style-' + style);
+  if(options.back) return `<div class="${classes.join(' ')}" ${options.onClick ? `onclick="${options.onClick}"` : ''}></div>`;
+  return `<div class="${classes.join(' ')}" ${options.onClick ? `onclick="${options.onClick}"` : ''} data-id="${card.id}">
+    <div class="card-top ${suit.color}">${rank.label}</div>
+    <div class="card-center ${suit.color}">${suit.symbol}</div>
+    <div class="card-bottom ${suit.color}">${rank.label}</div>
+  </div>`;
+}
+
+function getCapturableIds() {
+  if(!gameState.selectedHandCard) return new Set();
+  const handCard = getCardById(gameState.selectedHandCard);
+  if(!handCard) return new Set();
+  const captures = findCaptures(handCard, gameState.table);
+  const ids = new Set();
+  captures.forEach(cap => cap.forEach(c => ids.add(c.id)));
+  return ids;
+}
+
+function renderTable() {
+  const container = document.getElementById('tableCards');
+  const capturable = getCapturableIds();
+  container.innerHTML = gameState.table.filter(c => c && c.id).map(card => {
+    const selected = gameState.selectedTableCards.has(card.id);
+    const hint = capturable.has(card.id) && !selected;
+    return cardHTML(card, { tableCard: true, selected, captureHint: hint, onClick: `selectTableCard('${card.id}')` });
+  }).join('');
+  document.getElementById('deckInfo').textContent = 'Колода: ' + gameState.deck.length;
+}
+
+function renderHands() {
+  const aiContainer = document.getElementById('aiHand');
+  if(gameState.isHotseat) {
+    aiContainer.innerHTML = gameState.aiHand.filter(c => c && c.id).map(card => {
+      return cardHTML(card, { selectable: gameState.turn === 'ai', onClick: `selectHandCard('${card.id}')` });
+    }).join('');
+  } else {
+    aiContainer.innerHTML = gameState.aiHand.filter(c => c && c.id).map(() => cardHTML({}, { back: true })).join('');
+  }
+  const playerContainer = document.getElementById('playerHand');
+  playerContainer.innerHTML = gameState.playerHand.filter(c => c && c.id).map(card => {
+    const selected = gameState.selectedHandCard === card.id;
+    return cardHTML(card, { selectable: true, selected, onClick: `selectHandCard('${card.id}')` });
+  }).join('');
+}
+
+function updateScores() {
+  document.getElementById('playerScore').textContent = calculateScore('player');
+  document.getElementById('aiScore').textContent = calculateScore('ai');
+  document.getElementById('playerCards').textContent = gameState.playerCaptures.length;
+  document.getElementById('aiCards').textContent = gameState.aiCaptures.length;
+  document.getElementById('playerScopa').textContent = gameState.playerScopa;
+  document.getElementById('aiScopa').textContent = gameState.aiScopa;
+}
+
+function updateTurnIndicator() {
+  const el = document.getElementById('turnIndicator');
+  if(gameState.gameOver) el.textContent = 'Игра окончена';
+  else if(gameState.isHotseat) el.textContent = gameState.turn === 'player' ? 'Ход Игрока 1' : 'Ход Игрока 2';
+  else if(gameState.turn === 'player') el.textContent = 'Ваш ход';
+  else el.textContent = 'Ход компьютера...';
+}
+
+function updateButtons() {
+  const hasHand = gameState.selectedHandCard !== null;
+  const hasTable = gameState.selectedTableCards.size > 0;
+  document.getElementById('captureBtn').disabled = !(hasHand && hasTable);
+  document.getElementById('placeBtn').disabled = !hasHand;
+  document.getElementById('hintBtn').style.display = (gameState.mode === 'tutorial' || gameState.mode === 'easy') ? 'inline-block' : 'none';
+}
+
+function updateSumPreview() {
+  const el = document.getElementById('sumPreview');
+  if(!gameState.selectedHandCard || gameState.selectedTableCards.size === 0) { el.textContent = ''; return; }
+  const handCard = getCardById(gameState.selectedHandCard);
+  const tableCards = Array.from(gameState.selectedTableCards).map(id => getCardById(id));
+  const sum = tableCards.reduce((a,c) => a + c.value, 0);
+  const names = tableCards.map(cardName).join(' + ');
+  if(sum === handCard.value) el.innerHTML = `<span style="color:#4ade80">✓ ${names} = ${sum}</span>`;
+  else el.innerHTML = `<span style="color:#f87171">✗ ${names} = ${sum} (нужно ${handCard.value})</span>`;
+}
+
+function updateMatchBar() {
+  if(!gameState.isMatch) return;
+  const total = Math.max(gameState.matchPlayerScore + gameState.matchAiScore, 11);
+  const pPct = Math.min(gameState.matchPlayerScore / total * 100, 100);
+  const aPct = Math.min(gameState.matchAiScore / total * 100, 100);
+  document.getElementById('matchFillPlayer').style.width = pPct + '%';
+  document.getElementById('matchFillAi').style.width = aPct + '%';
+  document.getElementById('matchScores').textContent = gameState.matchPlayerScore + ' : ' + gameState.matchAiScore;
+}
+
+function addLog(text, type = 'system') {
+  const log = document.getElementById('gameLog');
+  const entry = document.createElement('div');
+  entry.className = 'log-entry ' + type;
+  entry.textContent = text;
+  log.insertBefore(entry, log.firstChild);
+  while(log.children.length > 20) log.removeChild(log.lastChild);
+}
+
+// ==================== SELECTION ====================
+function selectHandCard(cardId) {
+  if(gameState.gameOver) return;
+  if(gameState.isHotseat) {
+    if(gameState.turn === 'player' && !gameState.playerHand.find(c => c.id === cardId)) return;
+    if(gameState.turn === 'ai' && !gameState.aiHand.find(c => c.id === cardId)) return;
+  } else {
+    if(gameState.turn !== 'player') return;
+  }
+  AudioEngine.select();
+  if(gameState.selectedHandCard === cardId) { gameState.selectedHandCard = null; gameState.selectedTableCards.clear(); }
+  else { gameState.selectedHandCard = cardId; gameState.selectedTableCards.clear(); }
+  if(onlineRole === 'guest') sendOnlineAction('selectHand', cardId);
+  checkTutorialProgress('selectHand');
+  renderHands(); renderTable(); updateButtons(); updateSumPreview();
+  if(tutorialState.active && !tutorialState.hintShown) setTimeout(giveContextualHint, 300);
+}
+
+function selectTableCard(cardId) {
+  if(gameState.gameOver || !gameState.selectedHandCard) return;
+  if(gameState.selectedTableCards.has(cardId)) gameState.selectedTableCards.delete(cardId);
+  else gameState.selectedTableCards.add(cardId);
+  AudioEngine.select();
+  if(onlineRole === 'guest') sendOnlineAction('selectTable', cardId);
+  checkTutorialProgress('selectTable');
+  renderTable(); updateButtons(); updateSumPreview();
+}
+
+// ==================== GAME LOGIC ====================
+function getCardById(id) {
+  if(!id) return null;
+  return [...gameState.playerHand, ...gameState.aiHand, ...gameState.table].find(c => c && c.id === id) || null;
+}
+
+function findCaptures(handCard, tableCards) {
+  const valid = [];
+  const single = tableCards.filter(c => c.value === handCard.value);
+  if(single.length > 0) return single.map(c => [c]);
+  function subsets(cards, target, start = 0, current = []) {
+    const sum = current.reduce((a,c) => a + c.value, 0);
+    if(sum === target && current.length >= 2) { valid.push([...current]); return; }
+    if(sum > target) return;
+    for(let i = start; i < cards.length; i++) { current.push(cards[i]); subsets(cards, target, i + 1, current); current.pop(); }
+  }
+  subsets(tableCards, handCard.value);
+  return valid;
+}
+
+function captureCards() {
+  if(gameState.gameOver || !gameState.selectedHandCard || gameState.selectedTableCards.size === 0) return;
+  const handCard = getCardById(gameState.selectedHandCard);
+  if(!handCard) {
+    AudioEngine.error();
+    addLog('Ошибка: карта не найдена', 'system');
+    gameState.selectedHandCard = null;
+    gameState.selectedTableCards.clear();
+    updateButtons();
+    return;
+  }
+  const tableCards = Array.from(gameState.selectedTableCards).map(id => getCardById(id)).filter(c => c);
+  if(tableCards.length === 0) {
+    AudioEngine.error();
+    addLog('Ошибка: карты на столе не найдены', 'system');
+    return;
+  }
+  const sum = tableCards.reduce((a,c) => a + c.value, 0);
+  if(sum !== handCard.value) {
+    AudioEngine.error();
+    if(tutorialState.active) showTutorialHint('Неправильный захват', `Сумма (${sum}) ≠ значению карты (${handCard.value})`, false);
+    else addLog('Сумма карт на столе должна равняться значению вашей карты!', 'system');
+    return;
+  }
+  if(tableCards.length > 1 && gameState.table.some(c => c.value === handCard.value)) {
+    AudioEngine.error();
+    if(tutorialState.active) showTutorialHint('Правило обязательного захвата', 'Есть карта того же значения — вы <strong>обязаны</strong> захватить её одной картой!', false);
+    else addLog('Есть карта такого же значения — вы должны захватить её!', 'system');
+    return;
+  }
+  if(onlineRole === 'guest') { sendOnlineAction('capture'); return; }
+  checkTutorialProgress('capture');
+  performCapture(gameState.turn === 'player' ? 'player' : 'ai', handCard, tableCards);
+}
+
+function placeCard() {
+  if(gameState.gameOver || !gameState.selectedHandCard) return;
+  const handCard = getCardById(gameState.selectedHandCard);
+  if(!handCard) {
+    AudioEngine.error();
+    addLog('Ошибка: карта не найдена', 'system');
+    gameState.selectedHandCard = null;
+    gameState.selectedTableCards.clear();
+    updateButtons();
+    return;
+  }
+  const captures = findCaptures(handCard, gameState.table);
+  if(captures.length > 0) {
+    AudioEngine.error();
+    if(tutorialState.active) showTutorialHint('Можно захватить!', 'У вас есть возможность захватить карты — нельзя просто положить.', false);
+    else addLog('Вы можете захватить карты! Нельзя просто положить.', 'system');
+    return;
+  }
+  if(onlineRole === 'guest') { sendOnlineAction('place'); return; }
+  checkTutorialProgress('place');
+  const who = gameState.turn === 'player' ? 'player' : 'ai';
+  const hand = who === 'player' ? gameState.playerHand : gameState.aiHand;
+  if(who === 'player') gameState.playerHand = hand.filter(c => c.id !== handCard.id);
+  else gameState.aiHand = hand.filter(c => c.id !== handCard.id);
+  gameState.table.push(handCard);
+  AudioEngine.place();
+  addLog((who === 'player' ? 'Вы' : (gameState.isHotseat ? 'Игрок 2' : 'Компьютер')) + ' положили ' + cardName(handCard) + ' на стол', who === 'player' ? 'player' : 'ai');
+  gameState.selectedHandCard = null; gameState.selectedTableCards.clear();
+  renderHands(); renderTable(); updateButtons(); updateSumPreview();
+  endTurn();
+}
+
+function performCapture(who, handCard, tableCards) {
+  if(!handCard || !tableCards || tableCards.length === 0) {
+    addLog('Ошибка: невалидный захват', 'system');
+    return;
+  }
+  const hand = who === 'player' ? gameState.playerHand : gameState.aiHand;
+  const captures = who === 'player' ? gameState.playerCaptures : gameState.aiCaptures;
+  if(who === 'player') gameState.playerHand = hand.filter(c => c.id !== handCard.id);
+  else gameState.aiHand = hand.filter(c => c.id !== handCard.id);
+  gameState.table = gameState.table.filter(c => !tableCards.find(tc => tc.id === c.id));
+  captures.push(handCard, ...tableCards);
+  let isScopa = false;
+  if(gameState.table.length === 0) {
+    if(who === 'player') gameState.playerScopa++;
+    else gameState.aiScopa++;
+    isScopa = true;
+  }
+  gameState.lastCapture = who;
+  gameState.selectedHandCard = null; gameState.selectedTableCards.clear();
+  const name = cardName(handCard);
+  const capturedNames = tableCards.map(cardName).join(', ');
+  const scopaText = isScopa ? ' — СКОПА! ✦' : '';
+  const actor = who === 'player' ? 'Вы' : (gameState.isHotseat ? 'Игрок 2' : 'Компьютер');
+  addLog(actor + ' захватили: ' + name + ' → ' + capturedNames + scopaText, isScopa ? 'scopa' : (who === 'player' ? 'player' : 'ai'));
+  if(isScopa) {
+    AudioEngine.scopa();
+    ConfettiEngine.burst(80);
+    document.getElementById('tableArea').classList.add('scopa-animation');
+    setTimeout(() => document.getElementById('tableArea').classList.remove('scopa-animation'), 3000);
+    if(tutorialState.active && !tutorialState.firstScopaDone) {
+      setTimeout(() => { showTutorialHint('СКОПА! 🎉', 'Вы сделали <strong>СКОПА</strong> — забрали все карты со стола! +1 очко.', false); tutorialState.firstScopaDone = true; }, 500);
+    }
+  } else AudioEngine.capture();
+  const s = loadStats(); s.totalCaptures++; saveStats(s);
+  renderHands(); renderTable(); updateScores(); updateButtons(); updateSumPreview();
+  endTurn();
+}
+
+function cardName(card) { return RANKS[card.rank].label + ' ' + SUITS[card.suit].symbol; }
+
+function endTurn() {
+  if(gameState.playerHand.length === 0 && gameState.aiHand.length === 0) {
+    if(gameState.deck.length > 0) { 
+      dealCards(); 
+      gameState.turn = gameState.turn === 'player' ? 'ai' : 'player';
+      updateTurnIndicator();
+      if(gameState.turn === 'ai' && !gameState.isHotseat && gameState.mode !== 'online') {
+        setTimeout(aiTurn, gameState.difficulty === 'hard' ? 900 : 1200);
+      } else if(tutorialState.active && gameState.turn === 'player') {
+        setTimeout(giveContextualHint, 800);
+      }
+      return;
+    }
+    else { endRound(); return; }
+  }
+  gameState.turn = gameState.turn === 'player' ? 'ai' : 'player';
+  updateTurnIndicator();
+  if(gameState.turn === 'ai' && !gameState.isHotseat && gameState.mode !== 'online') {
+    setTimeout(aiTurn, gameState.difficulty === 'hard' ? 900 : 1200);
+  } else if(tutorialState.active && gameState.turn === 'player') {
+    setTimeout(giveContextualHint, 800);
+  }
+}
+
+function dealCards() {
+  let dealt = 0;
+  for(let i = 0; i < 3; i++) {
+    if(gameState.deck.length > 0) { gameState.playerHand.push(gameState.deck.pop()); dealt++; }
+    if(gameState.deck.length > 0) { gameState.aiHand.push(gameState.deck.pop()); dealt++; }
+  }
+  if(dealt > 0) {
+    AudioEngine.deal();
+    addLog('Разданы новые карты (' + gameState.playerHand.length + ' вам, ' + gameState.aiHand.length + ' сопернику)', 'system');
+  }
+  renderHands(); renderTable();
+  if(tutorialState.active) setTimeout(giveContextualHint, 500);
+}
+
+// ==================== BEST MOVE HINT ====================
+function showBestMove() {
+  if(gameState.turn !== 'player' || gameState.gameOver) return;
+  let bestCard = null, bestCapture = null, bestScore = -Infinity, bestAction = 'place';
+  for(const card of gameState.playerHand) {
+    const captures = findCaptures(card, gameState.table);
+    if(captures.length > 0) {
+      for(const cap of captures) {
+        let score = 10 + cap.length * 2;
+        score += cap.filter(c => c.suit === 0).length * 4;
+        if(cap.some(c => c.suit === 0 && c.value === 7)) score += 20;
+        const remaining = gameState.table.filter(c => !cap.find(cc => cc.id === c.id));
+        if(remaining.length === 0) score += 25;
+        if(score > bestScore) { bestScore = score; bestCard = card; bestCapture = cap; bestAction = 'capture'; }
+      }
+    } else {
+      let score = 0;
+      if(card.value === 7) score -= 2;
+      if(card.suit === 0) score -= 1;
+      if(score > bestScore) { bestScore = score; bestCard = card; bestCapture = null; bestAction = 'place'; }
+    }
+  }
+  if(bestCard) {
+    if(bestAction === 'capture') {
+      showTutorialHint('Подсказка', `Лучший ход: <strong>${cardName(bestCard)}</strong> захватить ${bestCapture.map(cardName).join(', ')}`, false);
+    } else {
+      showTutorialHint('Подсказка', `Лучший ход: положить <strong>${cardName(bestCard)}</strong> на стол (захватов нет)`, false);
+    }
+    setTimeout(() => hideTutorialHint(), 4000);
+  }
+}
+
+// ==================== CAPTURED MODAL ====================
+function showCapturedModal() {
+  const content = document.getElementById('capturedContent');
+  let html = '';
+  const pBySuit = [[],[],[],[]]; gameState.playerCaptures.forEach(c => pBySuit[c.suit].push(c));
+  const aBySuit = [[],[],[],[]]; gameState.aiCaptures.forEach(c => aBySuit[c.suit].push(c));
+  html += '<div class="captured-section"><div class="captured-section-title">🧑 Ваши карты (' + gameState.playerCaptures.length + ')</div><div class="captured-grid">';
+  gameState.playerCaptures.forEach(c => html += cardHTML(c));
+  html += '</div></div>';
+  html += '<div class="captured-section"><div class="captured-section-title">🤖 Карты ' + (gameState.isHotseat ? 'Игрока 2' : 'компьютера') + ' (' + gameState.aiCaptures.length + ')</div><div class="captured-grid">';
+  gameState.aiCaptures.forEach(c => html += cardHTML(c));
+  html += '</div></div>';
+  content.innerHTML = html;
+  document.getElementById('capturedModal').classList.add('active');
+}
+function hideCapturedModal() { document.getElementById('capturedModal').classList.remove('active'); }
+
+// ==================== AI ====================
+function aiTurn() {
+  if(gameState.gameOver) return;
+  const handCard = chooseAICard();
+  const captures = findCaptures(handCard, gameState.table);
+  if(captures.length > 0) {
+    const bestCapture = chooseBestCapture(captures, handCard);
+    performCapture('ai', handCard, bestCapture);
+  } else {
+    gameState.aiHand = gameState.aiHand.filter(c => c.id !== handCard.id);
+    gameState.table.push(handCard);
+    AudioEngine.place();
+    addLog('Компьютер положил ' + cardName(handCard) + ' на стол', 'ai');
+    renderHands(); renderTable();
+    endTurn();
+  }
+}
+
+function chooseAICard() {
+  if(gameState.difficulty === 'easy' || gameState.difficulty === 'tutorial') {
+    return gameState.aiHand[Math.floor(Math.random() * gameState.aiHand.length)];
+  }
+  let bestCard = null, bestScore = -Infinity;
+  for(const card of gameState.aiHand) {
+    let score = 0;
+    const captures = findCaptures(card, gameState.table);
+    if(captures.length > 0) {
+      score += 10; score += captures[0].reduce((s,c) => s + c.value, 0) * 0.5;
+      score += captures[0].filter(c => c.suit === 0).length * 3;
+      if(captures[0].some(c => c.suit === 0 && c.value === 7)) score += 10;
+      const remaining = gameState.table.filter(c => !captures[0].find(cc => cc.id === c.id));
+      if(remaining.length === 0) score += 15;
+    } else {
+      score -= 2; if(card.value === 7) score -= 3; if(card.suit === 0) score -= 2;
+    }
+    if(gameState.difficulty === 'hard') {
+      const matching = gameState.table.filter(c => c.value === card.value).length;
+      if(matching === 0 && captures.length === 0) score += 1;
+    }
+    if(score > bestScore) { bestScore = score; bestCard = card; }
+  }
+  return bestCard || gameState.aiHand[0];
+}
+
+function chooseBestCapture(captures, handCard) {
+  if(gameState.difficulty === 'easy' || gameState.difficulty === 'tutorial') {
+    return captures[Math.floor(Math.random() * captures.length)];
+  }
+  let best = captures[0], bestScore = -Infinity;
+  for(const capture of captures) {
+    let score = 0; score += capture.length * 2;
+    score += capture.filter(c => c.suit === 0).length * 4;
+    if(capture.some(c => c.suit === 0 && c.value === 7)) score += 20;
+    const remaining = gameState.table.filter(c => !capture.find(cc => cc.id === c.id));
+    if(remaining.length === 0) score += 25;
+    if(score > bestScore) { bestScore = score; best = capture; }
+  }
+  return best;
+}
+
+// ==================== SCORING ====================
+function calculateScore(who) {
+  return who === 'player' ? gameState.playerScopa : gameState.aiScopa;
+}
+
+function endRound() {
+  if(gameState.table.length > 0) {
+    const captures = gameState.lastCapture === 'player' ? gameState.playerCaptures : gameState.aiCaptures;
+    captures.push(...gameState.table);
+    addLog('Оставшиеся карты достаются ' + (gameState.lastCapture === 'player' ? 'вам' : (gameState.isHotseat ? 'Игроку 2' : 'компьютеру')), 'system');
+    gameState.table = [];
+  }
+  renderTable(); updateScores();
+  const pCards = gameState.playerCaptures.length, aCards = gameState.aiCaptures.length;
+  const pCoins = gameState.playerCaptures.filter(c => c.suit === 0).length;
+  const aCoins = gameState.aiCaptures.filter(c => c.suit === 0).length;
+  const pHas7Coins = gameState.playerCaptures.some(c => c.suit === 0 && c.value === 7);
+  const aHas7Coins = gameState.aiCaptures.some(c => c.suit === 0 && c.value === 7);
+  const primieraValues = { 7: 21, 6: 18, 1: 16, 5: 15, 4: 14, 3: 13, 2: 12, 8: 10, 9: 10, 10: 10 };
+  function calcPrimiera(captures) {
+    let total = 0;
+    for(let s = 0; s < 4; s++) {
+      const suitCards = captures.filter(c => c.suit === s);
+      if(suitCards.length > 0) total += Math.max(...suitCards.map(c => primieraValues[c.value] || 10));
+    }
+    return total;
+  }
+  const pPrim = calcPrimiera(gameState.playerCaptures);
+  const aPrim = calcPrimiera(gameState.aiCaptures);
+  let pRound = gameState.playerScopa, aRound = gameState.aiScopa;
+  if(pCards > aCards) pRound++; else if(aCards > pCards) aRound++;
+  if(pCoins > aCoins) pRound++; else if(aCoins > pCoins) aRound++;
+  if(pHas7Coins) pRound++; else if(aHas7Coins) aRound++;
+  if(pPrim > aPrim) pRound++; else if(aPrim > pPrim) aRound++;
+
+  // Update stats
+  const s = loadStats();
+  s.gamesPlayed++;
+  s.totalScopa += gameState.playerScopa;
+  s.coinsCollected += pCoins;
+  const result = { playerCoins: pCoins, playerScopa: gameState.playerScopa, primDiff: Math.abs(pPrim - aPrim) };
+  if(pRound > aRound) { s.gamesWon++; s.currentStreak++; s.bestStreak = Math.max(s.bestStreak, s.currentStreak); if(gameState.mode === 'online') s.onlineWins++; }
+  else if(aRound > pRound) { s.gamesLost++; s.currentStreak = 0; if(gameState.mode === 'online') s.onlineLosses++; }
+  else { s.draws++; }
+  saveStats(s);
+
+  if(gameState.isMatch) {
+    gameState.matchPlayerScore += pRound;
+    gameState.matchAiScore += aRound;
+    updateMatchBar();
+    if(gameState.matchPlayerScore >= 11 || gameState.matchAiScore >= 11) {
+      endMatch(pRound, aRound, pCards, aCards, pCoins, aCoins, pHas7Coins, aHas7Coins, pPrim, aPrim);
+      return;
+    }
+  }
+
+  let resultText = '<strong>Раунд ' + (gameState.roundCount + 1) + ' окончен!</strong><br><br>';
+  resultText += 'Ваши карты: ' + pCards + ' | ' + (gameState.isHotseat ? 'Игрок 2' : 'Компьютер') + ': ' + aCards + '<br>';
+  resultText += 'Монеты: ' + pCoins + ' vs ' + aCoins + '<br>';
+  resultText += '7 монет: ' + (pHas7Coins ? '✓ Вы' : (aHas7Coins ? '✓ Соперник' : 'Нет')) + '<br>';
+  resultText += 'Примьера: ' + pPrim + ' vs ' + aPrim + '<br>';
+  resultText += 'Скопа: ' + gameState.playerScopa + ' vs ' + gameState.aiScopa + '<br><br>';
+  resultText += '<strong>Очков за раунд: Вы ' + pRound + ' — ' + aRound + ' Соперник</strong>';
+  if(gameState.isMatch) resultText += '<br><br>Матч: ' + gameState.matchPlayerScore + ' — ' + gameState.matchAiScore;
+  showModal('Конец раунда', resultText, [
+    { text: 'Следующий раунд', action: () => { hideModal(); nextRound(); } },
+    { text: 'В меню', action: () => { hideModal(); backToMenu(); } }
+  ]);
+  gameState.gameOver = true;
+  updateTurnIndicator();
+}
+
+function endMatch(pRound, aRound, pCards, aCards, pCoins, aCoins, pHas7Coins, aHas7Coins, pPrim, aPrim) {
+  const s = loadStats();
+  if(gameState.matchPlayerScore > gameState.matchAiScore) { s.matchWins++; AudioEngine.win(); ConfettiEngine.burst(150); }
+  else s.matchLosses++;
+  saveStats(s);
+  const winner = gameState.matchPlayerScore > gameState.matchAiScore ? 'Вы победили!' : (gameState.matchPlayerScore < gameState.matchAiScore ? 'Соперник победил!' : 'Ничья!');
+  let text = '<strong>' + winner + '</strong><br><br>';
+  text += 'Финальный счёт: ' + gameState.matchPlayerScore + ' — ' + gameState.matchAiScore + '<br><br>';
+  text += 'Последний раунд: ' + pRound + ' — ' + aRound + '<br>';
+  text += 'Всего карт: ' + pCards + ' vs ' + aCards;
+  document.getElementById('matchModalText').innerHTML = text;
+  document.getElementById('matchModal').classList.add('active');
+  document.getElementById('matchModalButtons').innerHTML = '<button class="action-btn primary" onclick="hideMatchModal();startGame(gameState.mode)">Играть снова</button><button class="action-btn" onclick="hideMatchModal();backToMenu()">В меню</button>';
+}
+
+function hideMatchModal() { document.getElementById('matchModal').classList.remove('active'); }
+
+function nextRound() {
+  gameState.roundCount++;
+  gameState.deck = createDeck();
+  gameState.table = []; gameState.playerHand = []; gameState.aiHand = [];
+  gameState.playerCaptures = []; gameState.aiCaptures = [];
+  gameState.playerScopa = 0; gameState.aiScopa = 0;
+  gameState.turn = 'player'; gameState.selectedHandCard = null;
+  gameState.selectedTableCards = new Set(); gameState.lastCapture = 'player';
+  gameState.gameOver = false;
+  for(let i = 0; i < 4; i++) gameState.table.push(gameState.deck.pop());
+  dealCards();
+  document.getElementById('gameLog').innerHTML = '';
+  addLog('Раунд ' + (gameState.roundCount + 1) + ' начался!', 'system');
+  renderTable(); renderHands(); updateScores(); updateTurnIndicator(); updateButtons(); updateSumPreview();
+}
+
+// ==================== MODALS ====================
+function showModal(title, text, buttons) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalText').innerHTML = text;
+  const bc = document.getElementById('modalButtons');
+  bc.innerHTML = '';
+  buttons.forEach(btn => {
+    const b = document.createElement('button');
+    b.className = 'action-btn primary';
+    b.textContent = btn.text; b.onclick = btn.action;
+    bc.appendChild(b);
+  });
+  document.getElementById('modal').classList.add('active');
+}
+function hideModal() { document.getElementById('modal').classList.remove('active'); }
+
+function showRules() {
+  const rules = '<strong>Цель:</strong> набрать больше очков, захватывая карты со стола.<br><br>' +
+    '<strong>Ход:</strong> сыграйте карту из руки. Если сумма карт на столе равна её значению — захватите их. Если есть карта того же значения — вы <em>обязаны</em> захватить её одной картой.<br><br>' +
+    '<strong>Скопа:</strong> если вы забираете все карты со стола — получаете 1 очко.<br><br>' +
+    '<strong>Очки в конце:</strong><br>• Больше карт — 1 очко<br>• Больше монет (◆) — 1 очко<br>• 7 монет (7◆) — 1 очко<br>• Лучшая примьера — 1 очко<br>• Каждая скопа — 1 очко<br><br>' +
+    '<strong>Матч:</strong> игра идёт до 11 очков.<br><br>' +
+    '<strong>Карты:</strong> Т=1, 2-7, В=8, Д=9, К=10. Масти: ◆ Монеты, ♥ Кубки, ♠ Мечи, ♣ Жезлы.';
+  showModal('Правила Scopa', rules, [{ text: 'Понятно', action: hideModal }]);
+}
+
+// ==================== GAME FLOW ====================
+function startGame(difficulty) {
+  AudioEngine.init();
+  const isTutorial = difficulty === 'tutorial';
+  const isHotseat = difficulty === 'hotseat';
+  const isMatch = difficulty !== 'tutorial' && difficulty !== 'online';
+  gameState = {
+    deck: createDeck(), table: [], playerHand: [], aiHand: [],
+    playerCaptures: [], aiCaptures: [], playerScopa: 0, aiScopa: 0,
+    turn: 'player', difficulty: isTutorial ? 'easy' : (isHotseat ? 'easy' : difficulty),
+    mode: difficulty, selectedHandCard: null, selectedTableCards: new Set(),
+    lastCapture: 'player', gameOver: false,
+    matchPlayerScore: 0, matchAiScore: 0, isMatch: isMatch,
+    isHotseat: isHotseat, moveStartTime: Date.now(), roundCount: 0
+  };
+  if(isTutorial) {
+    tutorialState = { active: true, step: 0, waitingForAction: true, expectedAction: 'selectHand', hintShown: false, firstCaptureDone: false, firstPlaceDone: false, firstScopaDone: false, coinsExplained: false, primieraExplained: false, sevenCoinsExplained: false };
+  } else {
+    tutorialState = { active: false, step: 0, waitingForAction: false, expectedAction: null, hintShown: false, firstCaptureDone: false, firstPlaceDone: false, firstScopaDone: false, coinsExplained: false, primieraExplained: false, sevenCoinsExplained: false };
+    hideTutorialHint();
+  }
+  for(let i = 0; i < 4; i++) {
+    if(gameState.deck.length > 0) gameState.table.push(gameState.deck.pop());
+  }
+  dealCards();
+  showScreen('gameScreen');
+  document.getElementById('gameLog').innerHTML = '';
+  document.getElementById('matchBar').style.display = isMatch ? 'flex' : 'none';
+  if(isTutorial) {
+    addLog('Режим обучения: следуйте подсказкам!', 'tutorial');
+    document.getElementById('playerHandLabel').textContent = 'Ваши карты — выберите одну (следуйте подсказкам ↑)';
+    setTimeout(() => { const step = TUTORIAL_STEPS[0]; showTutorialHint(step.title, step.text, true); }, 800);
+  } else if(isHotseat) {
+    addLog('Режим 2 игроков: играйте по очереди за одним устройством', 'system');
+    document.getElementById('aiHandLabel').textContent = 'Карты Игрока 2';
+    document.getElementById('playerHandLabel').textContent = 'Карты Игрока 1';
+    document.getElementById('aiScore').parentElement.querySelector('.label').textContent = 'Игрок 2';
+  } else {
+    addLog('Игра началась! Режим: ' + (difficulty === 'easy' ? 'Лёгкий' : difficulty === 'medium' ? 'Средний' : difficulty === 'hard' ? 'Сложный' : 'Онлайн'), 'system');
+    document.getElementById('aiHandLabel').textContent = 'Карты компьютера';
+    document.getElementById('playerHandLabel').textContent = 'Ваши карты (выберите карту и карты на столе)';
+    document.getElementById('aiScore').parentElement.querySelector('.label').textContent = 'Компьютер';
+  }
+  renderTable(); renderHands(); updateScores(); updateTurnIndicator(); updateButtons(); updateSumPreview(); updateMatchBar();
+}
+
+function backToMenu() {
+  showScreen('menuScreen');
+  hideModal(); hideMatchModal(); hideCapturedModal(); hideTutorialHint();
+  if(peer) { peer.destroy(); peer = null; }
+  conn = null; onlineRole = null;
+}
+
+document.addEventListener('keydown', (e) => {
+  if(e.key === 'Escape') {
+    if(document.getElementById('modal').classList.contains('active')) hideModal();
+    if(document.getElementById('matchModal').classList.contains('active')) hideMatchModal();
+    if(document.getElementById('capturedModal').classList.contains('active')) hideCapturedModal();
+  }
+});
+</script>
+</body>
+</html>
